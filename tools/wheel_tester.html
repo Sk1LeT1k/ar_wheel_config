@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тестер руля</title>
+<style>
+:root{
+  --bg:#f2f1ee; --panel:#fbfaf8; --ink:#1d1f22; --muted:#6b6f76; --line:#d6d4cf;
+  --accent:#d98a00; --accent-ink:#1d1f22; --ok:#2f8f4e; --bar:#e4e2dd;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --panel:#1f2226; --ink:#ecebe7; --muted:#9a9ea5; --line:#33373d;
+    --accent:#f0a500; --accent-ink:#16181b; --ok:#5cc47e; --bar:#2c3036; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181b; --panel:#1f2226; --ink:#ecebe7; --muted:#9a9ea5; --line:#33373d;
+  --accent:#f0a500; --accent-ink:#16181b; --ok:#5cc47e; --bar:#2c3036; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope","Segoe UI",system-ui,sans-serif;line-height:1.5}
+main{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0 0 12px;font-weight:700}
+p{margin:0}
+.sub{color:var(--muted);max-width:60ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
+.status{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.dot.on{background:var(--ok)}
+select,button{font:inherit;color:var(--ink);background:var(--bar);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:36px}
+button{cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wheelrow{display:grid;grid-template-columns:minmax(180px,260px) 1fr;gap:20px;align-items:center}
+@media (max-width:620px){.wheelrow{grid-template-columns:1fr}}
+.wheelbox{text-align:center}
+#wheel{width:100%;max-width:240px;transition:none}
+.angle{font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+label{font-size:.9rem;color:var(--muted)}
+.row{display:grid;grid-template-columns:110px 1fr 100px;gap:10px;align-items:center;margin:8px 0;font-size:.9rem}
+.row.dim{opacity:.45}
+.track{position:relative;height:14px;background:var(--bar);border-radius:7px;overflow:hidden}
+.fill{position:absolute;top:0;bottom:0;background:var(--accent)}
+.mark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.mid{position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--line)}
+.val{font-variant-numeric:tabular-nums;text-align:right}
+.mm{font-size:.78rem;color:var(--muted);grid-column:2/4;margin-top:-4px;font-variant-numeric:tabular-nums}
+.btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.b{min-height:52px;border-radius:6px;background:var(--bar);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;text-align:center;font-size:.85rem;line-height:1.2}
+.b small{font-size:.72rem;opacity:.7;font-variant-numeric:tabular-nums}
+.b.down{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:800}
+.hint{color:var(--muted);font-size:.88rem;margin-top:10px}
+.empty{padding:6px 0}
+.empty b{display:block;margin-bottom:6px}
+ol{margin:8px 0 0 18px;padding:0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Тестер руля</h1>
+  <p class="sub">Проверьте, видит ли компьютер руль, педали и кнопки. Всё работает в браузере, ничего не отправляется в интернет.</p>
+
+  <section class="panel" id="statusPanel">
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">Устройство не найдено</span>
+      <select id="devSel" aria-label="Устройство" hidden></select>
+    </div>
+    <div class="empty" id="emptyHelp">
+      <b>Что сделать, чтобы руль появился:</b>
+      <ol>
+        <li>Подключите руль по USB и подождите, пока закончится калибровка.</li>
+        <li>Поверните руль и нажмите любую кнопку или педаль: браузер видит устройство только после действия.</li>
+        <li>Если руля нет, откройте страницу в Chrome или Edge на ПК.</li>
+      </ol>
+    </div>
+  </section>
+
+  <div id="live" hidden>
+    <section class="panel">
+      <h2>Руль</h2>
+      <div class="wheelrow">
+        <div class="wheelbox">
+          <svg id="wheel" viewBox="0 0 200 200" role="img" aria-label="Положение руля">
+            <g id="wg">
+              <circle cx="100" cy="100" r="86" fill="none" stroke="currentColor" stroke-width="14" opacity=".85"/>
+              <rect x="94" y="14" width="12" height="22" fill="var(--accent)"/>
+              <path d="M24 108 H176 M100 108 V178" stroke="currentColor" stroke-width="12" stroke-linecap="round" opacity=".85"/>
+              <circle cx="100" cy="108" r="16" fill="currentColor" opacity=".85"/>
+            </g>
+          </svg>
+          <div class="angle" id="angle">0°</div>
+        </div>
+        <div>
+          <div class="ctrl">
+            <label for="axisSel">Ось руля</label>
+            <select id="axisSel"></select>
+            <label for="rangeSel">Угол поворота</label>
+            <select id="rangeSel">
+              <option value="270">270°</option>
+              <option value="540">540°</option>
+              <option value="900" selected>900°</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <button id="rumble" class="primary">Проверить вибрацию</button>
+            <button id="reset">Сбросить min/max</button>
+          </div>
+          <p class="hint" id="rumbleMsg">Покой: руль по центру, педали отпущены. Значение оси в покое должно быть около 0, а отклонение больше 0,05 означает, что нужна мёртвая зона в игре.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Оси</h2>
+      <div id="axes"></div>
+      <p class="hint">Чёрная метка — значение в момент нажатия «Сбросить min/max». Ось 9 — крестовина, вместо числа показывается направление. Серые строки — оси, которые руль не использует.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Кнопки</h2>
+      <p class="angle" id="gear" style="font-size:1.2rem;margin-bottom:10px">Передача: нейтраль</p>
+      <div class="btns" id="btns"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var live=$("live"), dot=$("dot"), statusText=$("statusText"), emptyHelp=$("emptyHelp");
+  var devSel=$("devSel"), axisSel=$("axisSel"), rangeSel=$("rangeSel");
+  var axesEl=$("axes"), btnsEl=$("btns"), wg=$("wg"), angleEl=$("angle");
+  var current=-1, built="", stats={};
+
+  var HAT=9, gearName="нейтраль", gearEl=$("gear");
+  var AXN={0:"Руль",2:"Газ",5:"Тормоз",6:"Сцепление",9:"Крестовина"};
+  var BTN={0:"A",1:"B",2:"X",3:"Y",4:"Левый лепесток",5:"Правый лепесток",6:"L2",7:"R2",8:"Home",9:"Menu",10:"L3",11:"R3",12:"Гудок",13:"Share",14:"Prog (не работает)",15:"Ручник",16:"Передача 1",17:"Передача 2",18:"Передача 3",19:"Передача 4",20:"Передача 5",21:"Передача 6",22:"R (задний ход)",23:"Повышение / понижение"};
+  function axName(a){return AXN[a]||("Ось "+a+" (не исп.)")}
+  function btnName(b){return BTN[b]||("Кнопка "+b)}
+  function hatView(v){
+    var dirs=["вверх","вверх-вправо","вправо","вниз-вправо","вниз","вниз-влево","влево","вверх-влево"];
+    var txt="не нажата";
+    if(Math.abs(v)<=1.01){ txt=dirs[Math.round((v+1)*3.5)]||"?"; }
+    var f=$("f"+HAT); if(f){f.style.width="0";}
+    var m=$("m"+HAT); if(m){m.style.display="none";}
+    $("v"+HAT).textContent=txt; $("mm"+HAT).textContent="Сырое значение: "+v;
+  }
+  function pads(){
+    var list=navigator.getGamepads?navigator.getGamepads():[];
+    var out=[];
+    for(var i=0;i<list.length;i++){ if(list[i]) out.push(list[i]); }
+    return out;
+  }
+  function fmt(v){return (v>=0?"+":"")+v.toFixed(3)}
+
+  function build(p){
+    var key=p.index+":"+p.id+":"+p.axes.length+":"+p.buttons.length;
+    if(key===built) return;
+    built=key; stats={};
+    var prev=axisSel.value;
+    axisSel.innerHTML="";
+    axesEl.innerHTML="";
+    for(var a=0;a<p.axes.length;a++){
+      var o=document.createElement("option"); o.value=a; o.textContent=a+" — "+axName(a); axisSel.appendChild(o);
+      stats[a]={min:p.axes[a],max:p.axes[a],ref:p.axes[a]};
+      var row=document.createElement("div"); row.className="row"+(AXN[a]?"":" dim");
+      row.innerHTML='<span>'+axName(a)+'</span><div class="track"><div class="mid"></div><div class="fill" id="f'+a+'"></div><div class="mark" id="m'+a+'"></div></div><span class="val" id="v'+a+'">0</span><span class="mm" id="mm'+a+'"></span>';
+      axesEl.appendChild(row);
+    }
+    axisSel.value = (prev && prev<p.axes.length) ? prev : "0";
+    btnsEl.innerHTML="";
+    for(var b=0;b<p.buttons.length;b++){
+      var d=document.createElement("div"); d.className="b"; d.id="b"+b; d.innerHTML="<small>"+b+"</small><span>"+btnName(b)+"</span>"; btnsEl.appendChild(d);
+    }
+  }
+
+  function frame(){
+    var list=pads(); gearName="нейтраль";
+    if(!list.length){
+      live.hidden=true; devSel.hidden=true; emptyHelp.hidden=false;
+      dot.className="dot"; statusText.textContent="Устройство не найдено";
+      built=""; current=-1;
+    } else {
+      var sel=null;
+      for(var i=0;i<list.length;i++){ if(list[i].index===current){sel=list[i];break;} }
+      if(!sel){ sel=list[0]; current=sel.index; }
+      if(devSel.options.length!==list.length || devSel.dataset.k!==list.map(function(x){return x.index}).join()){
+        devSel.innerHTML="";
+        list.forEach(function(x){var o=document.createElement("option");o.value=x.index;o.textContent=x.id.length>60?x.id.slice(0,60)+"…":x.id;devSel.appendChild(o)});
+        devSel.dataset.k=list.map(function(x){return x.index}).join();
+      }
+      devSel.value=current; devSel.hidden=list.length<2;
+      emptyHelp.hidden=true; live.hidden=false; dot.className="dot on";
+      statusText.textContent=list.length<2 ? sel.id : "Найдено устройств: "+list.length;
+      build(sel);
+      for(var a=0;a<sel.axes.length;a++){
+        var v=sel.axes[a], s=stats[a]; if(!s) continue;
+        if(a===HAT){ hatView(v); continue; }
+        if(v<s.min)s.min=v; if(v>s.max)s.max=v;
+        var f=$("f"+a); var left=Math.min(50,(v+1)*50), w=Math.abs(v)*50;
+        if(v>=0){f.style.left="50%";f.style.width=Math.min(50,w)+"%";} else {f.style.left=(50-Math.min(50,w))+"%";f.style.width=Math.min(50,w)+"%";}
+        $("m"+a).style.left=Math.max(0,Math.min(100,(s.ref+1)*50))+"%";
+        $("v"+a).textContent=fmt(v);
+        $("mm"+a).textContent="min "+fmt(s.min)+"  max "+fmt(s.max)+"  отклонение от начала "+fmt(v-s.ref);
+      }
+      for(var b=0;b<sel.buttons.length;b++){
+        var bt=$("b"+b); if(!bt) continue;
+        var pr=sel.buttons[b].pressed || sel.buttons[b].value>0.5;
+        if(pr && b>=16 && b<=22){ gearName=(b===22)?"R":String(b-15); }
+        bt.classList.toggle("down",pr);
+      }
+      var ax=parseInt(axisSel.value,10)||0, range=parseInt(rangeSel.value,10);
+      var val=sel.axes[ax]||0; if(Math.abs(val)>1.01) val=0;
+      var deg=val*range/2;
+      wg.setAttribute("transform","rotate("+deg.toFixed(1)+" 100 100)");
+      angleEl.textContent=Math.round(deg)+"°";
+      gearEl.textContent="Передача: "+gearName;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  devSel.addEventListener("change",function(){current=parseInt(devSel.value,10);built="";});
+  $("reset").addEventListener("click",function(){
+    var p=null, list=pads();
+    for(var i=0;i<list.length;i++){ if(list[i].index===current){p=list[i];break;} }
+    if(!p) return;
+    for(var a=0;a<p.axes.length;a++){ stats[a]={min:p.axes[a],max:p.axes[a],ref:p.axes[a]}; }
+  });
+  $("rumble").addEventListener("click",function(){
+    var list=pads(), p=null, msg=$("rumbleMsg");
+    for(var i=0;i<list.length;i++){ if(list[i].index===current){p=list[i];break;} }
+    var act=p && (p.vibrationActuator || (p.hapticActuators && p.hapticActuators[0]));
+    if(act && act.playEffect){
+      act.playEffect("dual-rumble",{startDelay:0,duration:600,weakMagnitude:1,strongMagnitude:1});
+      msg.textContent="Команда вибрации отправлена. Если руль не дрожит, браузер не передаёт вибрацию этому устройству.";
+    } else {
+      msg.textContent="Браузер не видит вибрацию у этого устройства. В играх она может работать, это зависит от драйвера.";
+    }
+  });
+  window.addEventListener("gamepadconnected",function(){built="";});
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
